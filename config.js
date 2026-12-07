@@ -1,1 +1,1 @@
-window.CONFIG={CLIENT_ID:'DAN_CLIENT_ID_VAO_DAY.apps.googleusercontent.com'};
+window.CONFIG={CLIENT_ID:'212909614800-u9oaqbvlfk923h48vlpapnc8v7ps7vf7.apps.googleusercontent.com'};
