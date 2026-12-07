@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tìm ảnh có mặt mình</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gọn, như một công cụ chọn ảnh của nhiếp ảnh gia sau chuyến trek
+   IDEA: tờ contact sheet — dải ảnh, khoanh đỏ những khung có mặt mình
+   PICTURE: chính lưới ảnh kết quả, đánh dấu bằng vòng đỏ như bút chì sáp
+   COLOUR and TYPE: sương núi #eef2f1, đá #18302d, đỏ mũ len #d6334a; Be Vietnam Pro
+   LAYOUT: cột điều khiển trái 340px, lưới kết quả phải; dưới 900px xếp dọc */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f1,#0f1c1a);--card:light-dark(#fff,#16282580);--ink:light-dark(#18302d,#e4ece9);--mut:light-dark(#5b6f6b,#93a8a3);--line:light-dark(#d5dfdc,#2a403c);--red:#d6334a;--ok:light-dark(#1d7a5a,#5fd0a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:22px max(4vw,16px) 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-size:clamp(26px,3.2vw,36px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+.sub{color:var(--mut);font-size:15px}
+.wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;padding:14px max(4vw,16px) 48px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:sticky;top:12px}
+@media(max-width:900px){.panel{position:static}}
+.step{padding:12px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0;padding-top:0}
+.step h2{font-size:15px;margin:0 0 8px;font-weight:600}
+.hint{color:var(--mut);font-size:13px;margin:6px 0 0}
+input[type=text],input[type=number]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:16px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:600;cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.refs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ref{position:relative;width:62px;height:62px}
+.ref img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid var(--red)}
+.ref button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;font-size:14px;line-height:1}
+.drop{display:flex;align-items:center;justify-content:center;min-height:62px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mut);font-size:14px;cursor:pointer;text-align:center;padding:8px}
+.drop input{display:none}
+.range{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.range label{font-size:13px;color:var(--mut)}
+.thr{display:flex;align-items:center;gap:10px}.thr input{flex:1;accent-color:var(--red);height:44px}
+.thr b{font-variant-numeric:tabular-nums;width:3em;text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
+.stat{font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}
+.err{color:var(--red);font-size:14px}
+</style>
+<header>
+  <h1>Tìm ảnh có mặt mình</h1>
+  <span class="sub">Quét thư mục Google Drive, khoanh lại những tấm có bạn.</span>
+</header>
+<div class="wrap">
+<aside class="panel">
+  <div class="step">
+    <h2>0 · Đăng nhập Google Drive</h2>
+    <div class="row"><button class="btn" id="signin">Đăng nhập Google</button><span class="hint" id="who" style="margin:0">Chưa đăng nhập</span></div>
+    <p class="hint">Chỉ xin quyền <b>đọc</b> Drive. Ảnh xử lý ngay trong trình duyệt, không gửi đi đâu.</p>
+  </div>
+  <div class="step">
+    <h2>1 · Ảnh mặt của bạn</h2>
+    <label class="drop" id="drop"><input type="file" id="refIn" accept="image/*" multiple>Chọn hoặc thả 2–5 ảnh rõ mặt, nhiều góc</label>
+    <div class="refs" id="refs"></div>
+    <p class="hint" id="refMsg">Ảnh chỉ xử lý trong trình duyệt này.</p>
+  </div>
+  <div class="step">
+    <h2>2 · Thư mục Drive</h2>
+    <input type="text" id="folder" value="https://drive.google.com/drive/folders/1nkMVWkKACmWk3fV1fnIgXY4cBeFWo4kA" aria-label="Link thư mục Drive">
+    <div class="range" style="margin-top:8px">
+      <div><label for="from">Từ số ảnh</label><input type="number" id="from" placeholder="vd 8790"></div>
+      <div><label for="to">Đến số ảnh</label><input type="number" id="to" placeholder="vd 8900"></div>
+    </div>
+    <p class="hint">Để trống = quét cả thư mục. JPG trùng tên với RAW thì chỉ quét JPG.</p>
+    <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sub" checked> Quét cả thư mục con</label>
+  </div>
+  <div class="step">
+    <h2>3 · Quét</h2>
+    <div class="row"><button class="btn" id="go">Bắt đầu quét</button><button class="btn sec" id="stop" disabled>Dừng</button></div>
+    <div class="bar"><i id="barI"></i></div>
+    <div class="stat" id="stat">Chưa quét.</div>
+  </div>
+  <div class="step">
+    <h2>Độ giống tối thiểu</h2>
+    <div class="thr"><input type="range" id="thr" min="0.30" max="0.70" step="0.01" value="0.50" aria-label="Ngưỡng độ giống"><b id="thrV">0.50</b></div>
+    <p class="hint">Cao hơn = chặt hơn, ít nhầm người. Kéo để lọc lại ngay, không cần quét lại.</p>
+  </div>
+</aside>
+
+<style>
+.res{min-height:60vh}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.top h2{margin:0;font-size:20px}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;background:light-dark(#1b2523,#0a1312);padding:14px;border-radius:14px}
+.ph{position:relative;display:block;color:#e8eeec;text-decoration:none;background:#000;border-radius:4px;overflow:hidden}
+.ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.ph .ring{position:absolute;border:3px solid var(--red);border-radius:50%;box-shadow:0 0 0 2px #0006;pointer-events:none}
+.ph .cap{display:flex;justify-content:space-between;padding:6px 8px;font-size:13px;background:#000c;font-variant-numeric:tabular-nums}
+.ph .cap b{color:#ff8a9a}
+.empty{color:#a8b8b4;padding:40px 16px;text-align:center;grid-column:1/-1;line-height:1.6}
+</style>
+<main class="res">
+  <div class="top">
+    <h2 id="cnt">Kết quả</h2>
+    <div class="row">
+      <button class="btn sec" id="sort">Sắp theo: độ giống</button>
+      <button class="btn sec" id="copy" disabled>Copy tất cả link</button>
+    </div>
+  </div>
+  <div class="sheet" id="sheet"><div class="empty">Thêm ảnh mặt của bạn ở bước 1, rồi bấm <b>Bắt đầu quét</b>.<br>Ảnh có mặt bạn sẽ hiện ở đây, khoanh đỏ đúng chỗ khuôn mặt.</div></div>
+  <p class="hint" id="note"></p>
+</main>
+</div>
+
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="face-api.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RAW=/\.(cr2|cr3|arw|nef|nrw|raf|orf|rw2|dng|pef|srw)$/i;
+const CONC=4, MAXSIDE=1600, KEEP=0.35;
+let refs=[], hits=new Map(), stop=false, ready=null, sortBy='score';
+
+/* ---------- lưu trữ cục bộ ---------- */
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let idb=null;
+try{const o=indexedDB.open('findme',1);o.onupgradeneeded=()=>o.result.createObjectStore('f');o.onsuccess=()=>idb=o.result}catch{}
+const cget=k=>new Promise(r=>{if(!idb)return r(null);try{const q=idb.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch{r(null)}});
+const cput=(k,v)=>{try{idb&&idb.transaction('f','readwrite').objectStore('f').put(v,k)}catch{}};
+
+/* ---------- model ---------- */
+function models(){
+  if(!ready) ready=(async()=>{
+    if(typeof faceapi==='undefined') throw new Error('Không tải được thư viện nhận diện.');
+    await Promise.all([faceapi.nets.ssdMobilenetv1.loadFromUri('models'),faceapi.nets.faceLandmark68Net.loadFromUri('models'),faceapi.nets.faceRecognitionNet.loadFromUri('models')]);
+  })();
+  return ready;
+}
+async function toCanvas(blob,max=MAXSIDE){
+  const bm=await createImageBitmap(blob);const s=Math.min(1,max/Math.max(bm.width,bm.height));
+  const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);
+  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close();return c;
+}
+const detect=c=>faceapi.detectAllFaces(c,new faceapi.SsdMobilenetv1Options({minConfidence:0.4})).withFaceLandmarks().withFaceDescriptors();
+const sim=(a,b)=>1-faceapi.euclideanDistance(a,b);
+const best=d=>refs.reduce((m,r)=>Math.max(m,sim(d,r.d)),-1);
+function shot(c,w=480){const s=w/c.width,t=document.createElement('canvas');t.width=w;t.height=Math.round(c.height*s);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.78)}
+
+/* ---------- ảnh mẫu ---------- */
+function renderRefs(){
+  $('#refs').innerHTML=refs.map((r,i)=>`<div class="ref"><img src="${r.t}" alt="Mẫu ${i+1}"><button data-i="${i}" aria-label="Bỏ mẫu ${i+1}">×</button></div>`).join('');
+  ls.set('refs',refs.map(r=>({d:Array.from(r.d),t:r.t})));
+  rerank();
+}
+$('#refs').addEventListener('click',e=>{const i=e.target.dataset.i;if(i!=null){refs.splice(+i,1);renderRefs()}});
+async function addRefs(files){
+  const m=$('#refMsg');m.className='hint';m.textContent='Đang tải model nhận diện…';
+  try{
+    await models();let ok=0,bad=0;
+    for(const f of files){
+      const c=await toCanvas(f,1200);const r=await detect(c);
+      if(!r.length){bad++;continue}
+      const big=r.sort((a,b)=>b.detection.box.area-a.detection.box.area)[0],b=big.detection.box;
+      const t=document.createElement('canvas');t.width=t.height=96;const p=b.width*.35;
+      t.getContext('2d').drawImage(c,b.x-p,b.y-p,b.width+2*p,b.height+2*p,0,0,96,96);
+      refs.push({d:big.descriptor,t:t.toDataURL('image/jpeg',.8)});ok++;
+    }
+    renderRefs();m.textContent=`Đã thêm ${ok} mặt`+(bad?`, ${bad} ảnh không thấy mặt`:'')+'.';
+  }catch(e){m.className='err';m.textContent=e.message}
+}
+$('#refIn').addEventListener('change',e=>{addRefs([...e.target.files]);e.target.value=''});
+$('#drop').addEventListener('dragover',e=>e.preventDefault());
+$('#drop').addEventListener('drop',e=>{e.preventDefault();addRefs([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')))});
+
+/* ---------- Google Drive API trực tiếp ---------- */
+const CID=(window.CONFIG||{}).CLIENT_ID||'';
+let token=null,tokExp=0,tc=null,pend=null;
+function auth(prompt){
+  return new Promise((res,rej)=>{
+    if(!CID||CID.startsWith('DAN_'))return rej(new Error('Chưa cấu hình CLIENT_ID trong config.js.'));
+    if(!window.google?.accounts?.oauth2)return rej(new Error('Chưa tải xong thư viện đăng nhập Google, thử lại sau vài giây.'));
+    tc=tc||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'https://www.googleapis.com/auth/drive.readonly',callback:()=>{}});
+    tc.callback=r=>{if(r.error)return rej(new Error('Đăng nhập lỗi: '+r.error));token=r.access_token;tokExp=Date.now()+(r.expires_in-120)*1e3;$('#who').textContent='✓ Đã đăng nhập';res(token)};
+    tc.error_callback=e=>rej(new Error('Đăng nhập bị huỷ ('+(e.type||'lỗi')+').'));
+    tc.requestAccessToken({prompt});
+  });
+}
+async function tok(){if(token&&Date.now()<tokExp)return token;pend=pend||auth('').finally(()=>pend=null);return pend}
+$('#signin').addEventListener('click',()=>auth('consent').catch(e=>{$('#who').className='err';$('#who').textContent=e.message}));
+async function api(url,raw){
+  for(let k=0;k<4;k++){
+    const r=await fetch(url,{headers:{Authorization:'Bearer '+await tok()}});
+    if(r.status===401){token=null;continue}
+    if(r.status===429||r.status>=500){await new Promise(z=>setTimeout(z,800*2**k));continue}
+    if(!r.ok)throw new Error('Drive API '+r.status+': '+(await r.text()).slice(0,160));
+    return raw?r.blob():r.json();
+  }
+  throw new Error('Drive API không phản hồi');
+}
+const folderId=v=>{v=v.trim();if(!v)return 'root';const m=v.match(/folders\/([\w-]+)/)||v.match(/[?&]id=([\w-]+)/);return m?m[1]:v};
+const num=n=>{const m=n.match(/(\d+)(?=\.[^.]+$)/);return m?+m[1]:NaN};
+async function listFiles(root,deep){
+  const out=[],q=[root],seen=new Set(q);
+  while(q.length&&!stop){
+    const id=q.shift();let pt='';
+    do{
+      const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:`'${id}' in parents and trashed=false and (mimeType contains 'image/' or mimeType='application/vnd.google-apps.folder')`,pageSize:'1000',supportsAllDrives:'true',includeItemsFromAllDrives:'true',fields:'nextPageToken,files(id,name,mimeType,modifiedTime,thumbnailLink)',...(pt?{pageToken:pt}:{})});
+      const j=await api(u);
+      for(const f of j.files||[]){if(f.mimeType==='application/vnd.google-apps.folder'){if(deep&&!seen.has(f.id)){seen.add(f.id);q.push(f.id)}}else out.push(f)}
+      pt=j.nextPageToken||'';$('#stat').textContent=`Đang liệt kê… ${out.length} file`;
+    }while(pt&&!stop);
+  }
+  const by=new Map();
+  for(const f of out){const k=f.name.replace(/\.[^.]+$/,'').toLowerCase(),c=by.get(k);if(!c||(RAW.test(c.name)&&!RAW.test(f.name)))by.set(k,f)}
+  return [...by.values()];
+}
+async function getImage(f){
+  if(f.thumbnailLink){
+    const u=f.thumbnailLink.replace(/=s\d+(-[a-z0-9-]+)?$/i,'=s1600');
+    try{const r=await fetch(u);if(r.ok){const b=await r.blob();if(b.type.startsWith('image/'))return b}}catch{}
+    try{const r=await fetch(u,{headers:{Authorization:'Bearer '+await tok()}});if(r.ok)return r.blob()}catch{}
+  }
+  if(RAW.test(f.name))throw new Error('RAW không có thumbnail');
+  return api(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media&supportsAllDrives=true`,true);
+}
+
+/* ---------- quét ---------- */
+async function scanOne(f){
+  const c0=await cget(f.id);
+  if(c0&&c0.mod===f.modifiedTime){c0.faces.forEach(x=>x.d=new Float32Array(x.d));return c0}
+  const c=await toCanvas(await getImage(f));
+  const r=await detect(c);
+  const faces=r.map(x=>{const b=x.detection.box;return{d:Array.from(x.descriptor),box:[b.x/c.width,b.y/c.height,b.width/c.width,b.height/c.height]}});
+  const keep=faces.some(x=>best(x.d)>KEEP);
+  const rec={mod:f.modifiedTime,faces,img:keep?shot(c):null};
+  cput(f.id,rec);faces.forEach(x=>x.d=new Float32Array(x.d));return rec;
+}
+$('#go').addEventListener('click',async()=>{
+  if(!refs.length){$('#stat').innerHTML='<span class="err">Hãy thêm ảnh mặt ở bước 1.</span>';return}
+  stop=false;$('#go').disabled=true;$('#stop').disabled=false;hits.clear();draw();
+  try{
+    await tok();
+    $('#stat').textContent='Đang tải model…';await models();
+    let files=await listFiles(folderId($('#folder').value),$('#sub').checked);
+    const a=+$('#from').value||-Infinity,b=+$('#to').value||Infinity;
+    files=files.filter(f=>{const n=num(f.name);return isNaN(n)||(n>=a&&n<=b)}).sort((x,y)=>x.name.localeCompare(y.name));
+    const t0=Date.now();let done=0,err=0,i=0,last=0;
+    const work=async()=>{while(!stop&&i<files.length){const f=files[i++];
+      try{const r=await scanOne(f);if(r.img)hits.set(f.id,{f,...r})}catch(e){err++;console.warn(f.name,e)}
+      done++;const el=(Date.now()-t0)/1e3;$('#barI').style.width=(100*done/files.length)+'%';
+      $('#stat').textContent=`Đã quét ${done}/${files.length}`+(err?` · lỗi ${err}`:'')+(done>4?` · còn ~${Math.ceil((files.length-done)*el/done/60)} phút`:'');
+      if(Date.now()-last>1500){last=Date.now();rerank()}}};
+    await Promise.all(Array.from({length:CONC},work));
+    if(!stop)$('#barI').style.width='100%';
+    $('#stat').textContent=(stop?'Đã dừng. ':'Xong. ')+`Quét ${done}/${files.length} ảnh`+(err?`, lỗi ${err}`:'')+'.';
+  }catch(e){$('#stat').innerHTML=`<span class="err">${esc(e.message||e)}</span>`}
+  $('#go').disabled=false;$('#stop').disabled=true;rerank();
+});
+$('#stop').addEventListener('click',()=>stop=true);
+
+/* ---------- kết quả ---------- */
+let shown=[];
+function rerank(){
+  const thr=+$('#thr').value;$('#thrV').textContent=thr.toFixed(2);
+  shown=[];
+  for(const h of hits.values()){
+    let s=-1,box=null;for(const x of h.faces){const v=best(x.d);if(v>s){s=v;box=x.box}}
+    if(s>=thr)shown.push({h,s,box});
+  }
+  shown.sort(sortBy==='score'?(a,b)=>b.s-a.s:(a,b)=>a.h.f.name.localeCompare(b.h.f.name));
+  draw();
+}
+function draw(){
+  $('#cnt').textContent=shown.length?`${shown.length} ảnh có bạn`:'Kết quả';
+  $('#copy').disabled=!shown.length;
+  if(!shown.length){$('#sheet').innerHTML=`<div class="empty">${hits.size||!$('#go').disabled?'Chưa có ảnh nào vượt ngưỡng. Thử kéo độ giống thấp xuống.':'Đang quét… ảnh khớp sẽ hiện dần ở đây.'}</div>`;return}
+  $('#sheet').innerHTML=shown.map(({h,s,box})=>{
+    const [x,y,w,hh]=box,p=.25;
+    const st=`left:${(x-w*p)*100}%;top:${(y-hh*p)*100}%;width:${w*(1+2*p)*100}%;height:${hh*(1+2*p)*100}%`;
+    const url='https://drive.google.com/file/d/'+encodeURIComponent(h.f.id)+'/view';
+    return `<a class="ph" href="${url}" target="_blank" rel="noopener"><div style="position:relative"><img src="${h.img}" alt="${esc(h.f.name)}" loading="lazy"><span class="ring" style="${st}"></span></div><div class="cap"><span>${esc(h.f.name)}</span><b>${s.toFixed(2)}</b></div></a>`;
+  }).join('');
+}
+$('#thr').addEventListener('input',rerank);
+$('#sort').addEventListener('click',()=>{sortBy=sortBy==='score'?'name':'score';$('#sort').textContent='Sắp theo: '+(sortBy==='score'?'độ giống':'tên file');rerank()});
+$('#copy').addEventListener('click',async()=>{
+  const t=shown.map(({h})=>`${h.f.name}\thttps://drive.google.com/file/d/${h.f.id}/view`).join('\n');
+  try{await navigator.clipboard.writeText(t);$('#copy').textContent='Đã copy ✓'}catch{$('#note').textContent=t}
+  setTimeout(()=>$('#copy').textContent='Copy tất cả link',1800);
+});
+
+/* ---------- khởi động ---------- */
+const saved=ls.get('refs',[]);
+if(saved.length){refs=saved.map(r=>({d:new Float32Array(r.d),t:r.t}));renderRefs();$('#refMsg').textContent=`Đã nhớ ${refs.length} mặt từ lần trước.`}
+}
+</script>
+</body>
+</html>
