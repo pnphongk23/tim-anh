@@ -1,7 +1,7 @@
 # Tìm ảnh có mặt mình (bản web gọi thẳng Drive API)
 
-Trang tĩnh, không cần server. Nhận diện mặt chạy trong trình duyệt (face-api.js),
-ảnh lấy bằng thumbnail 1600px của Drive nên nhanh hơn tải bản gốc khoảng 10 lần.
+Trang tĩnh, không cần server. Nhận diện mặt chạy trong trình duyệt (YuNet + SFace (OpenCV Zoo, chạy bằng onnxruntime-web)),
+ảnh lấy bằng thumbnail 1600px của Drive.
 
 ## 1. Đưa trang lên mạng (chọn 1 cách)
 
@@ -34,7 +34,7 @@ rồi upload lại file này (Netlify: kéo thả lại cả thư mục; GitHub:
 ## Dùng
 
 Đăng nhập Google → thêm 2–5 ảnh rõ mặt (tránh ảnh đội mũ che mặt) → dán link thư mục →
-Bắt đầu quét. Kéo "Độ giống tối thiểu" để lọc lại ngay; mặc định 0,50.
+Bắt đầu quét. Kéo "Độ giống tối thiểu" để lọc lại ngay; mặc định 0,45 (kéo xuống 0,40 nếu muốn thấy nhiều ảnh hơn).
 Kết quả quét được lưu trong trình duyệt nên lần sau không phải tải lại.
 
 ## Lưu ý
